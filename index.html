@@ -1,5 +1,9 @@
 <!doctype html>
-<!-- 짧은 주소로 여는 껍데기 페이지. 실제 앱은 아래 APP 주소의 Google Apps Script 웹앱이고, 이 페이지는 그것을 화면 가득 담아 보여 주기만 합니다. -->
+<!--
+  짧은 주소로 여는 바깥 페이지. 실제 앱은 아래 APP 주소의 Google Apps Script 웹앱이고, 이 페이지는 그것을 화면 가득 담아 보여 줍니다.
+  앱이 뜨기 전에는 앱과 같은 모양의 틀(#frame)을 바로 보여 주고, 앱이 '화면이 떴다'고 알려 오면 앱으로 바꿉니다.
+  누구나 볼 수 있는 파일입니다. 이름, 연락처 같은 것은 넣지 마세요.
+-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -12,37 +16,106 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0b4f8a">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c2b4b">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://n-l6n3w6lpls2rgdqw23bryhxt5rkwwb4qcvbpyra-0lu-script.googleusercontent.com">
 <style>
-  :root { color-scheme: light dark; --bg: #ffffff; --ink: #10131a; --muted: #586172; --link: #0b4f8a; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0f1217; --ink: #eef1f6; --muted: #a3adbb; --link: #8fbcee; } }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
-  body { font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; }
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --muted: #586172; --line: #e1e5eb; --card: #ffffff; --band: #0b4f8a; --on-band: #ffffff; --blue: #0b4f8a; --bone: #e9edf3;
+    --shadow: 0 1px 2px rgba(16, 19, 26, .05), 0 10px 28px rgba(16, 19, 26, .06);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1217; --muted: #a3adbb; --line: #27303b; --card: #151a21; --band: #0c2b4b; --on-band: #eef1f6; --blue: #8fbcee; --bone: #232b36; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+  body { font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif; word-break: keep-all; -webkit-text-size-adjust: 100%; }
+
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .15s; }
   #app.ready { opacity: 1; }
-  #wait { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--muted); }
-  #wait a { color: var(--link); }
-  #wait p { margin: 0; }
+
+  /* 앱과 같은 자리, 같은 크기의 틀 */
+  #frame { position: fixed; inset: 0; overflow: hidden; }
+  .in { max-width: 640px; margin: 0 auto; }
+  .hdr { background: var(--band); color: var(--on-band); padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 14px; }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .brand { flex: 1; min-width: 0; font-family: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif; font-weight: 700; font-size: 21px; line-height: 1.25; }
+  .round { flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .14); display: grid; place-items: center; }
+  .round svg { width: 22px; height: 22px; animation: turn .9s linear infinite; }
+  .fam { margin-top: 12px; display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, .12); border-radius: 14px; padding: 6px 6px 6px 14px; font-size: 15px; font-weight: 600; }
+  .fam i { flex: 1; height: 46px; border-radius: 10px; background: #fff; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: 0 0 14px; box-shadow: var(--shadow); }
+  .card.hero { background: var(--band); border: 0; }
+  b { display: block; height: 16px; margin: 0 0 14px; border-radius: 8px; background: var(--bone); animation: breathe 1.4s ease-in-out infinite; }
+  b:last-child { margin-bottom: 0; }
+  .hero b { background: rgba(255, 255, 255, .2); }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 22px; }
+  .chips b { height: 44px; margin: 0; border-radius: 22px; }
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
+  .tabs .in { padding: 0 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tabs span { height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .tabs span.on { color: var(--blue); }
+  .tabs svg { width: 28px; height: 28px; display: block; }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  #slow { position: absolute; left: 16px; right: 16px; bottom: calc(82px + var(--safe-b)); margin: 0; text-align: center; color: var(--muted); font-size: 15px; }
+  #slow a { color: var(--blue); }
+  [hidden] { display: none !important; }
+  @keyframes breathe { 50% { opacity: .55; } }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { b, .round svg { animation: none; } #app { transition: none; } }
 </style>
 </head>
 <body>
-<div id="wait">
-  <p>불러오는 중이에요…</p>
+<div id="frame" role="status" aria-label="불러오는 중">
+  <div aria-hidden="true">
+    <header class="hdr"><div class="in">
+      <div class="top"><div class="brand">사우스벤드 가톨릭 한인 공동체</div><div class="round"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div></div>
+      <div class="fam"><span>우리 가정</span><i></i></div>
+    </div></header>
+    <main>
+      <div class="card hero"><b style="width:36%"></b><b style="width:66%;height:32px"></b><b style="width:46%"></b><b style="width:78%"></b><div class="chips"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+      <div class="card"><b style="width:34%"></b><b style="width:52%;height:32px"></b><b style="width:80%"></b></div>
+    </main>
+    <nav class="tabs"><div class="in">
+      <span data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>홈</span>
+      <span data-tab="host"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9 14.5 2 2 4-4"/></svg>친교 모임</span>
+      <span data-tab="money"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg>재정 현황</span>
+      <span data-tab="pay"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>회비·기부</span>
+    </div></nav>
+  </div>
   <p id="slow" hidden>오래 걸리면 <a id="direct" href="#">여기를 눌러 바로 여세요</a></p>
 </div>
 <iframe id="app" title="공동체 웹앱" allow="clipboard-write"></iframe>
-<noscript><p style="position:fixed;inset:auto 0 0;padding:24px;text-align:center"><a href="https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec">웹앱 열기</a></p></noscript>
 <script>
   (function () {
     var APP = 'https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec';
     // ?tab=host|money|pay 로 특정 탭을 바로 열 수 있습니다 (예: …/?tab=pay)
-    var tab = (/[?&]tab=(home|host|money|pay)(?:&|$)/.exec(location.search) || [])[1];
-    var url = APP + (tab ? '?tab=' + tab : '');
+    var tab = (/[?&]tab=(home|host|money|pay)(?:&|$)/.exec(location.search) || [])[1] || 'home';
     var app = document.getElementById('app');
-    var slow = setTimeout(function () { document.getElementById('slow').hidden = false; }, 8000);
-    document.getElementById('direct').href = url;
-    app.addEventListener('load', function () { clearTimeout(slow); app.className = 'ready'; });
-    app.src = url;
+    app.src = APP + (tab === 'home' ? '' : '?tab=' + tab);
+    document.getElementById('direct').href = app.src;
+    document.querySelector('.tabs [data-tab="' + tab + '"]').className = 'on';
+    if (tab !== 'home') document.querySelector('.hero').className = 'card';   // 파란 카드는 홈에만 있음
+
+    var shown = false;
+    function show() {
+      if (shown) return;
+      shown = true;
+      clearTimeout(slow);
+      app.className = 'ready';
+      setTimeout(function () { document.getElementById('frame').hidden = true; }, 400);
+    }
+    var slow = setTimeout(function () { document.getElementById('slow').hidden = false; }, 9000);
+    // 앱이 화면을 다 그리면 보내는 신호. 보낸 곳이 구글이 앱을 띄우는 주소인지 확인합니다.
+    window.addEventListener('message', function (e) {
+      if (e.data === 'community-app:ready' && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) show();
+    });
+    // 신호가 오지 않아도(구글 오류 화면 등) 받은 화면을 보여 줍니다.
+    app.addEventListener('load', function () { setTimeout(show, 4000); });
   })();
 </script>
+<noscript><p style="position:fixed;inset:auto 0 90px;text-align:center"><a href="https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec">웹앱 열기</a></p></noscript>
 </body>
 </html>
