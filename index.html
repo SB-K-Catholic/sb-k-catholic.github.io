@@ -60,10 +60,11 @@
 <script>
   (function () {
     var APP = 'https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec';
-    // ?tab=host|money|pay 로 특정 탭을 바로 열 수 있습니다 (예: …/?tab=pay)
+    // ?tab=host|money|pay 로 특정 탭을 바로 열 수 있습니다 (예: …/?tab=pay). ?receipt=… 는 총무가 시트의 '사진 보기'로 여는 영수증
     var tab = (/[?&]tab=(home|host|money|pay)(?:&|$)/.exec(location.search) || [])[1] || 'home';
+    var receipt = (/[?&]receipt=([0-9a-f]{32})(?:&|$)/.exec(location.search) || [])[1];
     var app = document.getElementById('app');
-    app.src = APP + (tab === 'home' ? '' : '?tab=' + tab);
+    app.src = APP + (receipt ? '?receipt=' + receipt : tab === 'home' ? '' : '?tab=' + tab);
     document.getElementById('direct').href = app.src;
 
     // 링크를 누르면 바로 반응을 보여 줍니다(새 화면이 뜰 때까지 몇 초 걸릴 수 있음). 그 사이 앱이 떠도 화면을 두 번 바꾸지 않도록 기다리고, 끝내 못 넘어가면 뜬 앱을 보여 줍니다.
