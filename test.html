@@ -52,6 +52,7 @@ document.body.appendChild(f);
 </script>
 <script>
 (function () {
+if (window.top && window.top !== window) return;
 var HOUR = 3600000;
 var tab = (/[?&]tab=(home|host|money|pay)(?:&|$)/.exec(location.search) || [])[1] || 'home';
 var receipt = (/[?&]receipt=([0-9a-f]{32})(?:&|$)/.exec(location.search) || [])[1];
@@ -183,10 +184,11 @@ if (google) return;
 var f = google = frame();
 f.tab = tab;
 f.src = oldAddress();
-f.addEventListener('load', function () { setTimeout(function () { if (google === f && !live) show(f); }, 4000); });
+f.addEventListener('load', function () { setTimeout(function () { if (google === f && !live) { if (pinned) write('kcc.way', read('kcc.way') === 'old' ? 'old?' : ''); show(f); } }, 4000); });
 document.body.appendChild(f);
 }
 function googleReady() {
+if (pinned) write('kcc.way', 'old');
 if (!google || live === google) return;
 if (live && lost > 1) { checkPost(); return; }
 if (live && !noPost && !live.communityShell.old()) { drop(google); google = null; return; }
@@ -295,10 +297,11 @@ try { live.communityShell.back(tab); } finally { inBack = false; }
 });
 window.addEventListener('pageshow', function (e) { if (e.persisted && leaving) location.reload(); });
 var way = (/[?&]way=(old|new)(?:&|$)/.exec(location.search) || [])[1];
-if (way) { write('kcc.way', way === 'old' ? way : ''); write('kcc.skip', ''); }
+if (way) { write('kcc.way', way === 'old' ? 'old?' : ''); write('kcc.skip', ''); }
+var pinned = /^old/.test(read('kcc.way'));
 var skip = Number(read('kcc.skip')) - Date.now();
-var direct = !receipt && window.fetch && window.Promise && read('kcc.way') !== 'old' && !(skip > 0 && skip <= 72 * HOUR);
-if (read('kcc.way') === 'old') forget();
+var direct = !receipt && window.fetch && window.Promise && !pinned && !(skip > 0 && skip <= 72 * HOUR);
+if (pinned) forget();
 if (!direct) askGoogle();
 else {
 setTimeout(function () { if (!live) askGoogle(); }, 6000);
