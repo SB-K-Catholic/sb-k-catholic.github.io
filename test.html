@@ -7,7 +7,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="사우스벤드 한인 가톨릭 공동체">
 <meta property="og:description" content="친교 모임 · 재정 현황 · 회비·봉헌">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1826">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -67,6 +67,7 @@ function parts(k) { var m = /^([^\n]*)\n(\d+)\n([\s\S]+)$/.exec(read(k)); return
 function savedApp() { var a = parts('kcc.app'); return a && a.text.length === a.n ? { v: a.v, html: a.text } : null; }
 function savedData() {
 var d = parts('kcc.data');
+if (d && !(Date.now() - d.n < 7 * 24 * HOUR)) write('kcc.data', '');
 if (!d || !kept || d.v !== kept.v || !(Date.now() - d.n < 7 * 24 * HOUR)) return null;
 try { return JSON.parse(d.text); } catch (e) { return null; }
 }
@@ -297,6 +298,7 @@ var way = (/[?&]way=(old|new)(?:&|$)/.exec(location.search) || [])[1];
 if (way) { write('kcc.way', way === 'old' ? way : ''); write('kcc.skip', ''); }
 var skip = Number(read('kcc.skip')) - Date.now();
 var direct = !receipt && window.fetch && window.Promise && read('kcc.way') !== 'old' && !(skip > 0 && skip <= 72 * HOUR);
+if (read('kcc.way') === 'old') forget();
 if (!direct) askGoogle();
 else {
 setTimeout(function () { if (!live) askGoogle(); }, 6000);
@@ -336,6 +338,6 @@ window.appStarted = true;
 <p id="say">불러오는 중이에요…</p>
 <p id="slow" hidden>오래 걸리면 <a id="direct" href="#">여기를 눌러 바로 여세요</a></p>
 </div>
-<noscript><p style="position:fixed;inset:auto 0 90px;text-align:center"><a href="https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec">웹앱 열기</a></p></noscript>
+<noscript><p style="position:fixed;inset:auto 0 90px;text-align:center">이 브라우저에서는 앱이 열리지 않아요. 다른 브라우저로 열어 주세요.</p></noscript>
 </body>
 </html>
