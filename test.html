@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사우스벤드 한인 가톨릭 공동체</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="사우스벤드 한인 가톨릭 공동체">
+<meta property="og:description" content="친교 모임 · 재정 현황 · 회비·봉헌">
+<meta name="robots" content="noindex">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1826">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --ink: #16212f; --muted: #4a5766; --blue: #0b4f8a; --navy: #0b4f8a; --gold: #c08a1e; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0f1826; --ink: #edf2f8; --muted: #b7c3d1; --blue: #a5ccf1; --navy: #dfe8f4; --gold: #f2c14e; } }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
+body { font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif; word-break: keep-all; -webkit-text-size-adjust: 100%; }
+.app { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
+.app.ready { opacity: 1; pointer-events: auto; }
+.app.fade { transition: opacity .15s; }
+#frame { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 24px 12vh; text-align: center; color: var(--muted); }
+.mark { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.mark svg { display: block; }
+.mark .cross { height: 128px; }
+.mark .word { width: 204px; }
+.mark .name { width: 204px; margin-top: -4px; }
+#frame p { margin: 0; }
+#slow { font-size: 15px; }
+#slow a { display: inline-block; padding: 12px 4px; margin: -12px 0; color: var(--blue); -webkit-tap-highlight-color: rgba(192, 138, 30, .25); }
+[hidden] { display: none !important; }
+.on #frame { visibility: hidden; }   
+@media (prefers-reduced-motion: reduce) { .app.fade { transition: none; } }
+</style>
+</head>
+<body>
+<script>
+var APP = 'https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec';
+document.addEventListener('DOMContentLoaded', function () {
+if (window.appStarted) return;
+var f = document.createElement('iframe');
+f.id = 'app';
+f.className = 'app ready';
+f.title = '공동체 웹앱';
+f.src = APP + location.search;
+document.body.appendChild(f);
+});
+</script>
+<script>
+(function () {
+var HOUR = 3600000;
+var tab = (/[?&]tab=(home|host|money|pay)(?:&|$)/.exec(location.search) || [])[1] || 'home';
+var receipt = (/[?&]receipt=([0-9a-f]{32})(?:&|$)/.exec(location.search) || [])[1];
+if (history.state && history.state.tab) tab = history.state.tab;
+function oldAddress() { return APP + (receipt ? '?receipt=' + receipt : tab === 'home' ? '' : '?tab=' + tab); }
+function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+function write(k, v) {
+try { if (v) { localStorage.setItem(k, v); return; } } catch (e) {  }
+try { localStorage.removeItem(k); } catch (e) {  }
+}
+function later(k, v) { setTimeout(function () { write(k, v); }, 0); }
+function parts(k) { var m = /^([^\n]*)\n(\d+)\n([\s\S]+)$/.exec(read(k)); return m ? { v: m[1], n: Number(m[2]), text: m[3] } : null; }
+function savedApp() { var a = parts('kcc.app'); return a && a.text.length === a.n ? { v: a.v, html: a.text } : null; }
+function savedData() {
+var d = parts('kcc.data');
+if (!d || !kept || d.v !== kept.v || !(Date.now() - d.n < 7 * 24 * HOUR)) return null;
+try { return JSON.parse(d.text); } catch (e) { return null; }
+}
+function keepApp() { later('kcc.app', kept ? kept.v + '\n' + kept.html.length + '\n' + kept.html : ''); }
+function keepData() { later('kcc.data', kept && newest ? kept.v + '\n' + Date.now() + '\n' + newest : ''); }
+function forget() { kept = null; newest = ''; write('kcc.app', ''); write('kcc.data', ''); write('kcc.try', ''); keepApp(); keepData(); }
+var kept = null;
+var newest = '';
+var locked = null;
+var live = null;
+var google = null;
+var fresh = null;
+var answered = false;
+var stuck = false;
+var lost = 0;
+var noPost = false;
+var savedThere = false;
+var held = '', back = 0;
+var family = null;
+var trying = false, renewing = false, inBack = false, leaving = false, fade = false, waiting = null, touched = 0, slow = 0;
+function frame() {
+var f = document.createElement('iframe');
+f.className = 'app';
+f.title = '공동체 웹앱';
+f.allow = 'clipboard-write';
+f.setAttribute('aria-hidden', 'true');
+return f;
+}
+function drop(f) { if (f && f.parentNode) f.parentNode.removeChild(f); }
+function show(f) {
+if (leaving) { waiting = f; return; }
+var soft = fade && !live;
+var had = live && document.activeElement === live;
+if (live) {
+f.style.pointerEvents = 'none';
+setTimeout(function () { f.style.pointerEvents = ''; }, 450);
+}
+drop(live);
+live = f;
+f.id = 'app';
+f.className = 'app ready' + (soft ? ' fade' : '');
+f.removeAttribute('aria-hidden');
+if (had) f.contentWindow.focus();
+if (google !== f && !stuck) { drop(google); google = null; }
+clearTimeout(slow);
+setTimeout(function () { document.documentElement.className = 'on'; }, soft ? 400 : 0);
+if (f.communityShell) ['touchstart', 'click', 'keydown', 'scroll'].forEach(function (t) { f.contentWindow.addEventListener(t, function () { touched = Date.now(); }, { capture: true, passive: true }); });
+else if (direct && !answered) {
+write('kcc.data', '');
+var n = Number(read('kcc.miss') || 0) + 1;
+write('kcc.miss', String(n));
+if (n > 1) write('kcc.skip', String(Date.now() + 24 * HOUR));
+}
+}
+function showFirst(f) { if (live) drop(f); else show(f); }
+function run(shell, up, down) {
+var f = frame(), wait = 1;
+function once(fn) { if (wait) { clearTimeout(wait); wait = 0; fn(f); } }
+function fail() { once(function () { drop(f); down(); }); }
+function mine() { return !live || live === f; }
+shell.url = APP;
+shell.tab = tab;
+shell.ready = function () { once(up); cameUp(); };
+shell.down = fail;
+shell.go = function (t, push) {
+if (!mine()) return;
+tab = t;
+if (push && inBack) history.go(1);
+else history[push ? 'pushState' : 'replaceState']({ tab: t }, '');
+};
+shell.keep = function (json) { if (mine()) { clearTimeout(back); held = ''; newest = json; keepData(); } };
+shell.hold = function (on) {
+if (!mine()) return;
+clearTimeout(back);
+if (on) { held = read('kcc.data') || held; write('kcc.data', ''); }
+else back = setTimeout(function () { write('kcc.data', held); }, 1000);
+};
+shell.version = function (v) {
+if (!v) return true;
+if (kept && kept.v.indexOf(v + '/') !== 0 && !renewing) {
+renewing = true;
+ask(kept.v).then(function (a) { renewing = false; got(a); }, function () { renewing = false; });
+}
+return shape(v) === shape(shell.v);
+};
+shell.sent = function (ok) {
+lost = ok ? 0 : lost + 1;
+if (lost > 1 && lost % 2 === 0 && live === f) { drop(google); google = null; askGoogle(); }
+};
+shell.v = kept.v;
+shell.restart = function () {
+try { sessionStorage.setItem('kcc.say', '1'); } catch (e) {  }
+write('kcc.data', '');
+location.reload();
+};
+trying = true;
+write('kcc.try', String(Number(read('kcc.try') || 0) + 1));
+f.communityShell = shell;
+document.body.appendChild(f);
+f.addEventListener('load', function () { if (wait) { clearTimeout(wait); wait = setTimeout(fail, shell.back ? 3000 : 0); } });
+wait = setTimeout(fail, 15000);
+try {
+var d = f.contentWindow.document;
+d.open();
+d.write(kept.html);
+d.close();
+} catch (e) { setTimeout(fail, 0); }
+}
+function cameUp() { if (trying && (answered || stuck) && live && live.communityShell) { trying = false; later('kcc.try', ''); } }
+function shape(v) { return v.split('/')[0]; }
+function askGoogle() {
+if (google) return;
+var f = google = frame();
+f.tab = tab;
+f.src = oldAddress();
+f.addEventListener('load', function () { setTimeout(function () { if (google === f && !live) show(f); }, 4000); });
+document.body.appendChild(f);
+}
+function googleReady() {
+if (!google || live === google) return;
+if (live && lost > 1) { checkPost(); return; }
+if (live && !noPost && !live.communityShell.old()) { drop(google); google = null; return; }
+if (live && google.tab !== tab) { drop(google); google = null; askGoogle(); return; }
+if (live && !calm(true)) { setTimeout(googleReady, 1000); return; }
+show(google);
+}
+function checkPost() {
+lost = 0;
+new Promise(function (ok, no) {
+setTimeout(no, 12000);
+fetch(APP, { method: 'POST', credentials: 'omit', body: '{}' }).then(function (r) { return r.json(); }).then(ok, no);
+}).then(googleReady, function () {
+noPost = true;
+write('kcc.skip', String(Date.now() + 24 * HOUR));
+googleReady();
+});
+}
+function ask(have) {
+return new Promise(function (ok, no) {
+setTimeout(no, 12000);
+fetch(APP + '?boot=' + encodeURIComponent(have || 'new'), { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.json(); })
+.then(function (a) { if (a.off || (a.v && (a.p || a.locked) && (a.html || a.v === have))) ok(a); else no(); }).catch(no);
+});
+}
+function got(a) {
+answered = true;
+if (read('kcc.miss')) write('kcc.miss', '');
+cameUp();
+var using = live ? live.communityShell : fresh;
+if (a.off) {
+forget();
+if (fresh) fresh(null);
+askGoogle();
+return;
+}
+if (!a.html && !kept) return;
+var can = using && shape(live ? using.v : kept.v) === shape(a.v);
+locked = a.locked ? { locked: true, communityName: a.name } : null;
+if (a.p) a.p.stale = a.stale;
+if (a.p && read('kcc.viewPass')) write('kcc.viewPass', '');
+if (!can || a.locked) newest = a.p && !savedThere ? JSON.stringify(a.p) : '';
+if (a.html) { kept = { v: a.v, html: a.html }; keepApp(); }
+if (a.html || !using || a.locked) keepData();
+if (using) {
+if (fresh) fresh(a.locked ? { ok: false, code: 'E_LOCKED' } : can ? { ok: true, data: a.p } : { ok: false, code: 'E_WAIT' });
+if (a.html && !renewing && !(live && live.communityShell.v === a.v)) { renewing = true; renew(); }
+} else if (!live) run({ first: a.p || locked, say: say() }, showFirst, function () {
+forget();
+write('kcc.skip', String(Date.now() + 72 * HOUR));
+askGoogle();
+});
+}
+function noAnswer() {
+stuck = true;
+cameUp();
+if (fresh) fresh(null);
+askGoogle();
+}
+function say() {
+try { if (!sessionStorage.getItem('kcc.say')) return ''; sessionStorage.removeItem('kcc.say'); } catch (e) { return ''; }
+return '앱이 새 버전으로 바뀌어 다시 열었어요. 방금 누르신 것이 저장됐는지 한 번 봐 주세요.';
+}
+function calm(lose) { return live && live.communityShell && !document.hidden && Date.now() - touched > 1500 && live.communityShell.calm(lose); }
+function renew() {
+if (!kept || (live && !live.communityShell)) { renewing = false; return; }
+var data = newest;
+if (!calm() || !(data || locked)) { setTimeout(renew, 1000); return; }
+var old = live.communityShell;
+var was = old.carry();
+var first = data ? JSON.parse(data) : locked;
+if (data) first.stale = true;
+run({ first: first, was: was }, function (f) {
+if (calm() && old.carry() === was && newest === data) { renewing = false; show(f); }
+else { drop(f); setTimeout(renew, 1000); }
+}, function () { renewing = false; forget(); });
+}
+function askFamily() {
+var n = Number(read('kcc.asked') || 0);
+if (!live || !live.communityShell || !read('kcc.app') || read('kcc.family') || n > 2 || Date.now() > Date.UTC(2027, 3, 1)) return;
+write('kcc.asked', String(n + 1));
+var f = family = frame();
+f.src = APP + '?family=1';
+document.body.appendChild(f);
+setTimeout(function () { drop(f); family = null; }, 20000);
+}
+function inside(w, f) {
+try { for (var i = 0; f && w && i < 6; i++, w = w.parent) { if (w === f.contentWindow) return true; if (w === window) break; } } catch (e) {  }
+return false;
+}
+window.addEventListener('message', function (e) {
+if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+if (inside(e.source, google)) {
+if (e.data === 'community-app:ready') googleReady();
+else if (e.data === 'community-app:saved') { savedThere = true; write('kcc.data', ''); }
+} else if (inside(e.source, family) && e.data && typeof e.data.communityFamily === 'string') {
+var known = function () { write('kcc.asked', '9'); };
+if (!e.data.communityFamily) known(); else if (live && live.communityShell) live.communityShell.family(e.data.communityFamily, known);
+}
+});
+window.addEventListener('popstate', function (e) {
+if (!live || !live.communityShell) return;
+tab = (e.state && e.state.tab) || 'home';
+inBack = true;
+try { live.communityShell.back(tab); } finally { inBack = false; }
+});
+window.addEventListener('pageshow', function (e) { if (e.persisted && leaving) location.reload(); });
+var way = (/[?&]way=(old|new)(?:&|$)/.exec(location.search) || [])[1];
+if (way) { write('kcc.way', way === 'old' ? way : ''); write('kcc.skip', ''); }
+var skip = Number(read('kcc.skip')) - Date.now();
+var direct = !receipt && window.fetch && window.Promise && read('kcc.way') !== 'old' && !(skip > 0 && skip <= 72 * HOUR);
+if (!direct) askGoogle();
+else {
+setTimeout(function () { if (!live) askGoogle(); }, 6000);
+if (Number(read('kcc.try')) > 1) forget();
+kept = savedApp();
+var last = savedData();
+ask(kept ? kept.v : '').then(function (a) { got(a); setTimeout(askFamily, 2000); }, noAnswer);
+if (last) {
+run({ first: last, say: say(), fresh: new Promise(function (ok, no) { fresh = function (r) { if (r) ok(r); else no(); }; }) }, showFirst, function () {
+forget();
+fresh = null;
+ask('').then(got, noAnswer);
+});
+}
+}
+fade = true;
+document.addEventListener('DOMContentLoaded', function () {
+var $ = function (id) { return document.getElementById(id); };
+if (!live) slow = setTimeout(function () { $('slow').hidden = false; }, 9000);
+$('direct').href = oldAddress();
+$('direct').addEventListener('click', function () {
+leaving = true;
+$('say').textContent = '앱을 여는 중이에요. 잠시만 기다려 주세요…';
+$('slow').hidden = true;
+setTimeout(function () { leaving = false; $('slow').hidden = false; if (waiting) show(waiting); }, 15000);
+});
+});
+window.appStarted = true;
+})();
+</script>
+<div id="frame" role="status">
+<div class="mark">
+<svg viewBox="0 0 100 144" class="cross" role="img" aria-label="십자고상"><path fill="var(--navy)" d="M44.5 4h11v136h-11zM10 35.5h80v11H10z"/><g fill="var(--gold)"><rect x="40" y="13" width="20" height="8.5" rx="1.5"/><ellipse cx="48.4" cy="43.6" rx="5.1" ry="6.4" transform="rotate(-16 48.4 43.6)"/><path d="M14.5 38.2C26 40.5 36 45 42.5 51C46 53.6 54 53.6 57.5 51C64 45 74 40.5 85.5 38.2L86.2 41.8C75 45 66 51 60.2 58.5C58.6 64 57 70 56.2 75.6H43.8C43 70 41.4 64 39.8 58.5C34 51 25 45 13.8 41.8Z"/><path d="M43.4 77.2h13.2C58 81 58 85 57.2 88.6L50.6 87L43.2 89.6C42 85.4 42.2 81 43.4 77.2Z"/><path d="M44.2 91L50.6 88.6L56.8 90.2C57.6 96.6 56.4 101 55 106C53.8 111 53.4 115.5 53.2 120.5H48.2C47.6 115 46.6 110 45.6 105C44.4 101 43.8 96 44.2 91Z"/></g></svg>
+<svg class="word" role="img" aria-label="South Bend" viewBox="3.2 29.4 552.1 72.0"><path fill="var(--navy)" d="M8.4 101.3h-4.3l-.9-21.6h5q1.6 6.4 3.6 9.8 1.9 3.5 4.7 4.8 2.8 1.3 6.8 1.3 3.2 0 6.1-.8 2.8-.9 4.6-2.8 1.8-2 1.8-5.3 0-4.3-2.1-7-2.1-2.8-5.5-4.7-3.3-2-7.2-3.8-4.6-2.3-8.6-4.9-4-2.5-6.4-6.4-2.4-3.8-2.4-9.9 0-5.6 2.7-9.3 2.7-3.7 7.7-5.6 5-1.9 11.8-1.9 3.8 0 6.3.6 2.4.6 4 1.2 1.6.6 2.8.6.9 0 1.8-.5.9-.4 1.2-1.9h3.8l.6 21h-4.7q-2.2-9.1-5.8-12.7-3.7-3.6-9.3-3.6-5.3 0-8 1.9-2.7 1.9-2.7 5.9 0 3.7 2.1 6.1 2.1 2.3 5.6 4.1 3.5 1.8 7.5 3.7 3.6 1.6 7 3.5 3.3 2 6 4.6 2.7 2.6 4.3 6.1 1.6 3.6 1.6 8.3 0 6.2-3.1 10.4-3.2 4.3-8.8 6.5-5.7 2.2-13.2 2.2-4.8 0-7.4-.7-2.6-.8-3.9-1.5-1.4-.8-2.5-.8-1.1 0-1.8.8-.8.9-.8 2.3zm73.9-.3q-11.8 0-18-6-6.2-6-6.2-19 0-7 2.6-12.6 2.6-5.5 8.1-8.7 5.4-3.2 13.8-3.2 12 0 18 6.3 5.9 6.3 5.9 17.1 0 8.5-2.8 14.3-2.8 5.9-8.1 8.8-5.4 3-13.3 3zm.3-4.9q3.3 0 5.2-2.3 1.9-2.2 2.7-6.7.8-4.5.8-11.4 0-9.4-2.2-14.4-2.3-5-7.3-5-4.8 0-6.6 5-1.9 5.1-1.9 13.7 0 10.7 2.2 15.9 2.2 5.2 7.1 5.2zm52.2 4.9q-7.5 0-11.1-3.8-3.7-3.9-3.7-13.8v-19.3q0-3.1-.6-4.5-.6-1.3-2.1-1.7-1.6-.3-4.3-.3v-4.1l16.6-1.3h4.7v28.3q0 4.7.9 7 .8 2.3 2.4 3 1.6.7 3.7.7 3.2 0 5.3-1.1 2.1-1.1 4.9-3.4v-23q0-2.9-.7-4.2-.8-1.3-2.6-1.6-1.9-.3-5.2-.3v-4.1l18.7-1.3h4.1v34.3q0 4.7 1.4 6.1 1.4 1.4 5.4 1.4h.6v3.7l-17.3 2.9h-3.9v-8.7h-.4q-3.2 3.4-5.7 5.4-2.6 2-5.1 2.9-2.6.8-6 .8zm77.7-12.2l2.5 2.8q-2 2.7-4.2 4.9-2.2 2.3-5.4 3.6-3.2 1.3-8.5 1.3-5.8 0-8.7-3.2-3-3.2-3-11.8v-27.1h-6.3v-4.2q4.2-2.6 8-6.5 3.7-3.8 6.7-10.1h5.9v14.7h12.5v6.1h-12.5v23.6q0 5.5 1.1 7.3 1.1 1.9 3.9 1.9 2.9 0 4.6-.9 1.6-.9 3.4-2.4zm66.8 11.2h-27.8v-4q3.1 0 4.4-.7 1.4-.7 1.7-2.2.4-1.5.4-4v-13.8q0-3.8-.4-7.1-.4-3.2-2-5.2-1.6-1.9-5.3-1.9-2.9 0-5.2 1.2-2.4 1.2-6.2 4.5l.2-6.9h1.8q4.1-4.3 7.5-6.4 3.4-2 8-2 3.9 0 6.8 1.2 3 1.2 5 3.6 2 2.4 3 5.9 1.1 3.6 1.1 8.3v18.3q0 4 1.3 5.6 1.3 1.6 5.7 1.6zm-31.6 0h-28.5v-4q4.1 0 5.6-1.2 1.4-1.1 1.4-5.2v-49.3q0-2.6-1.4-3.3-1.4-.7-3.4-.7-1.2 0-2.1.1-.8.2-.8.2v-4.1l15.8-3.1h6.2v59.8q0 2.4.4 3.9.4 1.5 1.9 2.2 1.5.7 4.9.7zm99.7 0h-35.4v-4.3q4 0 6-.7 2-.6 2.6-2.5.7-2 .7-5.9v-39.3q0-3.8-.7-5.7-.7-1.8-2.7-2.4-2-.5-5.9-.5v-4.4h33.4q9.2 0 14.5 1.8 5.3 1.9 7.5 5.2 2.2 3.4 2.2 7.9 0 6.7-4.1 10.2-4.1 3.5-10.5 5.2v.6q4.3.6 8.4 2.3 4 1.7 6.7 5.2 2.6 3.5 2.6 9.6 0 8.8-6.6 13.2-6.5 4.5-18.7 4.5zm-5.6-5q3.1 0 5.7-.3 2.6-.4 4.5-1.7 1.9-1.2 2.9-3.8 1.1-2.6 1.1-7 0-6.1-2-9-2-3-5.1-4-3.2-.9-6.9-.9h-5.8v26.4q1.4.1 2.7.2 1.3.1 2.9.1zm-5.6-54.9v22.9h4.9q7.4 0 10-2.7 2.5-2.6 2.5-9.1 0-5.9-2.6-8.7-2.6-2.7-10.1-2.7-1.1 0-2.2 0-1.1.1-2.5.3zm67.4 61q-7.3 0-12.4-2.8-5-2.8-7.6-8.3-2.7-5.5-2.7-13.4 0-8.6 3.3-14.2 3.3-5.5 8.7-8.2 5.5-2.7 12-2.7 9.5 0 15.2 5.7 5.8 5.8 5.9 17.1h-31.6l-.1-4.7h16q0-4.1-.6-7.2-.6-3.1-2.1-4.8-1.4-1.7-4.1-1.7-4.6 0-6.3 4-1.7 4-1.7 12.9 0 6.6 1.5 10.4 1.5 3.8 4.5 5.5 3 1.6 7.4 1.6 3.9 0 6.7-.8 2.7-.8 4.8-2.3 2-1.6 3.6-3.6l2.6 1.8q-1.6 2.9-3.4 5.7-1.7 2.8-4.1 5.1-2.5 2.2-6.2 3.6-3.7 1.3-9.3 1.3zm90.4-1.1h-27.8v-4q3 0 4.4-.7 1.4-.6 1.8-2.1.4-1.6.4-4.4v-15.6q0-4.7-.9-7.4-.9-2.6-2.7-3.7-1.8-1-4.5-1-2.3 0-4.1.7-1.8.7-3.4 1.9-1.6 1.2-3.3 2.6l-.6-6.3h1.8q3.8-3.8 7.3-6.2 3.6-2.3 8.1-2.3 7.9 0 12.3 4.8 4.3 4.8 4.3 14.7v17.8q0 2.7.5 4.3.5 1.6 2 2.2 1.5.7 4.4.7zm-31.9 0h-28.4v-4q3.3 0 4.7-.7 1.5-.6 1.8-2.2.4-1.6.4-4.3v-25.7q0-2.8-1-3.7-1-.8-3.1-.8-1.3 0-2 .1-.7.1-.7.1v-4.1l15.4-2.9h5.5v9.6l.3 2.6v24.8q0 2.7.4 4.3.4 1.6 1.9 2.2 1.5.7 4.8.7zm56 1q-5.7 0-9.5-3.2-3.8-3.1-5.7-8.3-1.9-5.3-1.9-11.7 0-9.2 3.1-15 3-5.8 8.1-8.6 5.2-2.7 11.5-2.7 2.3 0 4.8.5 2.4.5 4.9 1.7h.3v-11.4q0-3.3-.7-4.3-.8-.9-3.7-.9-.7 0-1.8 0-1.1.1-1.1.1v-4.3l16-3.5h5.6v59.2q0 3.8 1.2 4.9 1.2 1.2 4 1.2h2.1v4.1l-17.9 1.7h-3.5v-6.4h-.4q-2.8 2.5-6.6 4.7-3.8 2.2-8.8 2.2zm6.4-8.3q2.9 0 4.8-.9 1.9-1 4.4-2.7v-24.2q-.7-2.7-2.8-5.1-2.1-2.4-6.2-2.4-3.8 0-6 4.2-2.2 4.2-2.2 13.2 0 9.4 2 13.7 2 4.2 6 4.2z"/></svg>
+<svg class="name" viewBox="0 0 1257 95.9" role="img" aria-label="한인 가톨릭 공동체"><path stroke="var(--gold)" stroke-width="9" d="M0 48h142M1115 48h142"/><path fill="var(--navy)" transform="translate(194.9 -16.7)" d="M76.6 68.7q0 2.1-.2 4.7-.1 2.7-.3 5.3-.2 2.6-.5 5-.2 2.4-.5 4l-8.8 1.4q-.1-1.2-.2-3.3-.2-2.1-.3-4.6-.1-2.5-.2-5-.1-2.5-.1-4.3v-42.8q0-2.8-2.7-4.6-2.7-1.8-9.2-3.5l2-4.3q2.3.3 5.4.8 3.2.5 6.3 1.1 3.1.5 5.9 1 2.8.5 4.6.8-.3.9-.5 2.4-.2 1.4-.3 2.9-.2 1.4-.3 2.6-.1 1.1-.1 1.2v23.9q2.1-.2 4.6-.4 2.6-.3 5.1-.6 2.6-.3 5-.7 2.4-.4 4.1-.8l-.8 8.9q-1.4 0-3.6 0-2.2 0-4.7 0-2.5 0-5.1 0-2.5 0-4.6 0zm6 39.2q-6-.2-12.3-.2-6.2 0-12.2.2-6 .1-11.4.4-5.4.2-9.7.4-3.8.2-5.6-1.6-1.8-1.7-1.8-4v-10.2q0-2.1-.2-3.3-.2-1.2-1-2.1-.9-.8-2.5-1.4-1.7-.6-4.7-1.3l2.1-4.5q1.4.3 3.8.6 2.5.3 5.2.7 2.7.3 5.2.7 2.4.3 4 .6-.1.6-.2 1.6-.1.9-.2 2.1-.1 1.1-.2 2.2-.1 1.1-.1 2v9.2q0 1.7.3 2 .3.2 2 .3 3.6 0 8.9-.2 5.3-.2 11-.7 5.8-.5 11.3-1.1 5.6-.5 9.7-1.1zm-28.1-46.1q0 3.2-1.6 6.2-1.6 3-4.5 5.3-2.8 2.3-6.7 3.6-3.9 1.3-8.4 1.3-4.5 0-8.3-1.3-3.9-1.4-6.7-3.7-2.9-2.2-4.5-5.2-1.6-3-1.6-6.2 0-3.5 1.7-6.5 1.6-3.1 4.5-5.2 2.8-2.2 6.6-3.4 3.9-1.2 8.3-1.2 4.7 0 8.6 1.3 3.9 1.3 6.7 3.6 2.8 2.3 4.3 5.3 1.6 2.9 1.6 6.1zm-30.8-.4q0 2.3.8 4.2.8 1.9 2.1 3.3 1.3 1.4 3.1 2.2 1.7.9 3.7.9 1.9 0 3.6-.8 1.7-.8 3-2.2 1.4-1.4 2.2-3.3.9-1.9.9-4.3 0-2-.8-4-.8-1.9-2.2-3.4-1.3-1.5-3.1-2.3-1.7-.9-3.6-.9-2 0-3.7.8-1.8.7-3.1 2.2-1.3 1.4-2.1 3.3-.8 2-.8 4.3zm37.4-19.6q-2.1-.1-5.4-.1-3.3.1-7.1.1-3.8.1-7.8.2-4.1.1-7.8.2-3.7.2-6.9.3-3.2.1-5.2.2-1.3 0-3.3.2-2 .2-4.1.4-2.1.2-4 .4-2 .2-3.2.4l-4.2-9.3q1.2.3 3.3.6 2.1.3 4.4.6 2.3.3 4.5.5 2.1.2 3.4.2 3.2-.1 8.7-.2 5.5-.2 11.9-.6 6.3-.4 12.8-.9 6.4-.6 11.5-1.5zm-14.4-11q-1.6 0-3.6 0-2 0-4.1 0-2.1.1-4 .1-1.9.1-3.2.1-.6 0-2 .1-1.4.1-3 .2-1.7.1-3.4.3-1.6.1-2.9.3l-4.8-8.4q1.2.3 3.2.6 2.1.3 4.3.6 2.2.2 4.2.3 2 .2 3.1.2 1.1 0 3.3-.2 2.2-.1 4.8-.3 2.5-.3 5.2-.6 2.6-.3 4.7-.6zm92.8 1.8q4.1.6 7.4 2.3 3.3 1.6 5.7 4.1 2.3 2.4 3.6 5.4 1.3 3.1 1.3 6.5 0 4-1.8 7.4-1.8 3.4-4.8 6-3.1 2.5-7.3 4-4.2 1.4-9.2 1.4-5.1 0-9.4-1.4-4.3-1.5-7.3-4-3.1-2.6-4.8-6-1.7-3.4-1.7-7.4 0-3.5 1.3-6.7 1.4-3.1 3.9-5.6 2.6-2.5 6.2-4.1 3.5-1.6 7.8-2.1-.2-1.2-1.1-2-.8-.7-3.1-1.4l2.1-3.5q1 .2 2.7.6 1.8.4 3.6.8 1.8.3 3.5.7 1.7.4 2.9.7-.2.7-.7 1.8-.4 1.1-.8 2.5zm6.6 17.8q0-2.7-.9-5-.9-2.3-2.5-4-1.6-1.8-3.7-2.7-2.1-1-4.5-1-2.5 0-4.7 1-2.1.9-3.7 2.7-1.6 1.7-2.6 4-.9 2.3-.9 5 0 2.9.9 5.3 1 2.3 2.6 4 1.6 1.6 3.7 2.6 2.2.9 4.7.9 2.4 0 4.5-.9 2.2-1 3.7-2.6 1.6-1.7 2.5-4 .9-2.4.9-5.3zm15.4-33.7q2.2.3 5.2.8 3.1.5 6.2 1.1 3.1.5 6 1 2.9.5 4.8.8-.2.9-.4 2.4-.2 1.4-.3 2.9-.2 1.4-.4 2.6-.1 1.1-.1 1.2v39.6q0 2.3-.2 4.9-.1 2.6-.4 5.2-.2 2.6-.6 5-.3 2.3-.6 4l-8.5 1.4q-.2-1.2-.3-3.4-.1-2.1-.2-4.6-.2-2.5-.2-5-.1-2.5-.1-4.2v-43.3q0-2.8-2.9-4.6-2.8-1.8-9.3-3.5zm25.9 91.2q-5.8-.1-12-.1-6.1 0-12 .1-5.9.1-11.4.3-5.4.2-9.7.5-4.1.3-5.7-1.5-1.7-1.8-1.7-4.1v-12.2q0-2-.2-3.3-.2-1.2-1.1-2-.8-.8-2.6-1.4-1.8-.6-4.9-1.4l2.3-4.4q1.4.2 3.9.5 2.5.3 5.2.7 2.8.4 5.3.7 2.6.4 4 .7-.1.5-.2 1.5-.1 1-.2 2.1-.1 1.1-.2 2.2-.1 1.1-.1 2v11.2q0 1.7.3 2 .3.2 1.7.3 3.6.1 8.9-.2 5.2-.2 11-.7 5.7-.4 11.2-1 5.5-.6 9.7-1.2zm126.9-24.8q0 2.9-.2 6.9-.1 4-.3 8-.2 4.1-.5 7.7-.3 3.6-.6 5.7l-8.6 1.2q-.2-1.6-.3-4.3-.2-2.6-.3-5.8-.1-3.1-.2-6.3 0-3.2 0-6.1v-61q0-2.8-2.7-4.6-2.7-1.8-9.2-3.5l1.7-4.3q2.4.3 5.6.8 3.2.5 6.3 1.1 3 .5 5.8 1 2.8.5 4.6.8-.2.9-.4 2.4-.2 1.4-.4 2.9-.1 1.4-.2 2.6-.1 1.1-.1 1.2v29.5q2.1-.2 4.7-.5 2.6-.2 5.2-.5 2.5-.3 4.8-.6 2.4-.3 4.2-.7l-.7 9.2q-1.6-.1-3.8-.1-2.2-.1-4.6-.1-2.5 0-5 0-2.6 0-4.8 0zm-21.3-46.4q-2.9 8.5-7.7 16.4-4.7 7.8-10.9 14.7-6.2 6.9-13.7 12.7-7.4 5.8-15.7 10.3l-3.1-3.6q6.9-4.1 12.8-9.7 6-5.6 10.7-11.8 4.7-6.2 8.1-12.6 3.4-6.3 5-11.9-1.4 0-3.4.1-1.9 0-4 .1-2.1.1-4.1.2-1.9 0-3.3 0-1.1 0-2.9.1-1.8.2-3.9.4-2.1.3-4.2.6-2.2.3-3.7.6l-6-9.1q1.3.2 3.4.4 2.2.3 4.6.5 2.4.3 4.7.4 2.3.2 4 .2 3.5 0 7.5-.2 4-.1 8-.4 3.9-.3 7.6-.8 3.7-.5 6.5-1.1zm101 25.7q6.3-.2 11.6-.4 5.3-.3 10.1-.6 4.7-.4 9.1-.8 4.4-.4 9-1.2l-1.5 9.4q-2-.1-4.7-.2-2.7-.1-5.8-.2-3.2-.1-6.5-.2-3.3-.1-6.4-.1-10.9 0-21.1.3-10.3.3-18.9.7-8.7.4-15.3.9-6.6.5-10.1 1-.9-2.4-2-4.8-1-2.4-1.9-4.9 7.2.9 14 1.2 6.9.4 14 .4 3.4 0 7.4 0 4.1 0 8.3-.1v-8.3q-4.7.1-8.9.3-4.1.3-7.2.3-3.6 0-5.4-2-1.8-2-1.8-4.6v-14.5q0-1.9-.2-3.1-.3-1.2-1.1-2.1-.9-.9-2.6-1.6-1.7-.6-4.6-1.4.5-1.1 1.1-2.1.6-1 1.1-2.1 3.9.8 9.3 1.1 5.3.3 11.4.4 6 .1 12.3-.1 6.3-.1 12.1-.4 5.7-.3 10.4-.8 4.7-.4 7.7-.9-.4 2.2-.9 4.4-.5 2.1-1 4.4-5.2-.3-10.9-.5-5.7-.1-11.4-.1-5.7 0-11.3.1-5.5.1-10.4.4v6.3q4.9-.1 11-.4 6.2-.3 12.3-.7 6.1-.4 11.5-.9 5.4-.4 8.8-.9-.3 2.1-.6 4.3-.4 2.2-.6 4.2-4.8-.2-10.3-.2-5.6-.1-11.2 0-5.7 0-11.1.1-5.3.1-9.8.2v4.9q0 1.6.4 2.1.4.4 2 .4 3.6 0 9.3-.2 5.7-.3 11.9-.7 6.2-.3 12.2-.9 6.1-.5 10.6-1.2-.4 2.2-.9 4.4-.5 2.1-1 4.3-4.9-.2-10.5-.3-5.7 0-11 0zm9.2 25.8q.1-2.1.1-4.1.1-2 .2-3.9-.9 0-2-.1-1 0-2.2 0-2.5 0-5.6.1-3 .1-6 .2-3.1.1-5.9.3-2.8.2-4.9.3-.9.1-2.7.2-1.8.1-3.9.3-2.2.2-4.3.5-2.2.3-3.9.7-1.3-2.1-2.6-4.4-1.3-2.2-2.6-4.4 1.7.4 4.6.7 2.8.2 5.8.4 2.9.2 5.4.3 2.5.1 3.4.1 4 0 9.2-.1 5.3 0 10.8-.2 5.5-.2 10.9-.4 5.3-.3 9.4-.8-.3.8-.6 2.5-.3 1.6-.6 3.6-.4 1.9-.7 3.9-.4 2-.7 3.4.8-.1 1.3-.1.5 0 1-.1-.2 1.9-.4 3.7-.3 1.8-.5 3.5-3.6-.2-7.6-.3-4-.1-8.1-.1-4 0-7.8.1-3.8 0-7.1.1-3.3.1-5.9.2-2.6.1-4.2.2-.1 1-.2 1.5 0 .5 0 1.3v3.6q0 1.5.6 1.8.6.3 3.4.3 4 0 9.8-.2 5.7-.3 11.7-.7 6-.3 11.7-.9 5.6-.6 9.3-1.2-.5 2.2-1 4.4-.5 2.2-1 4.5-3.4-.1-7.3-.2-4 0-8.3 0-4.7 0-9.4.1-4.8.1-9.3.2-4.4.1-8.3.2-3.9.1-6.8.1-3.6 0-4.9-1.7-1.2-1.7-1.2-4.3v-4.8q0-1.6-.3-2.7-.2-1.1-1-1.8-.8-.7-2.2-1.3-1.4-.6-3.9-1.4.5-.9 1-1.8.5-.9 1.1-1.8 4.8.5 10.4.7 5.7.2 11.8.2 6 0 11.9-.1 5.8-.1 11.1-.3zm81.5-54.5q-3.4-.2-7.7.1-4.3.4-7.9.7-1.1.1-2.9.2-1.8.2-3.9.4-2 .2-4.2.4-2.1.3-3.9.6l-5.4-8.9q1.1.2 3.2.5 2.1.3 4.5.6 2.4.2 4.7.4 2.3.2 3.9.2 2.6 0 6.5-.1 3.9-.1 8.4-.3 4.5-.2 9.1-.5 4.6-.3 8.6-.7-.2.6-.5 1.8-.3 1.1-.6 2.3-.3 1.2-.5 2.3-.2 1.1-.3 1.6l-1.4 10.3q.7 0 1.6 0 .8-.1 1.6-.2l-1 7.1q-10.5-.4-17.7-.2-7.1.2-12.1.5 0 .8-.1 1.4-.1.5-.1 1.3v8.9q0 3 1.5 2.8 3.5-.2 8.6-1 5.1-.9 10.8-2.1 5.7-1.3 11.6-2.8 6-1.4 11.3-3v-29.2q0-2.8-2.9-4.6-2.9-1.8-9.3-3.5l2.2-4.3q2.3.3 5.3.8 3 .5 6.1 1.1 3.2.5 6 1 2.9.5 4.9.8-.2.9-.4 2.4-.2 1.4-.4 2.9-.2 1.4-.3 2.6-.2 1.1-.2 1.2v29.8q0 1.7-.2 4-.2 2.3-.4 4.7-.3 2.3-.6 4.4-.3 2-.6 3.3l-8.4 1.2q-.2-1-.3-2.6-.1-1.5-.3-3.3-.1-1.7-.2-3.4 0-1.7 0-3v-1.4q-5 1.7-11 3.5-5.9 1.8-11.9 3.3-5.9 1.5-11.4 2.6-5.5 1.1-9.6 1.6-5.8.8-8.4-1.5-2.5-2.3-2.5-7.1v-8.7q0-1.6-.2-2.7-.2-1.1-.9-1.9-.7-.7-2.1-1.4-1.4-.6-3.8-1.4l2.1-3.5q8.9.9 17.5.9 8.6.1 16-.4zm-9.2 45.8q4.9 0 11.3-.2 6.4-.2 12.8-.5 6.5-.3 12.2-.7 5.7-.4 9.4-.7-.6 4.4-.6 7.5v11.3q0 2.8-.3 6.3-.3 3.5-1.6 7.7l-8.3 1.5q-.1-1.2-.3-2.9-.1-1.8-.3-3.7-.1-1.9-.2-3.7-.1-1.8-.1-3v-14q-3.7-.1-7.7 0-4 .1-8.1.3-4.1.2-8.2.5-4.1.2-7.8.5-2.9.4-6.2.9-3.4.4-6.5.9l-4.2-9q1.3.1 3.3.3 1.9.2 4 .4 2 .1 4 .2 1.9.1 3.4.1zm151.9-18.6q5.8-.2 10.6-.3 4.8-.2 7.5-.3 3.2-.2 6.8-.5 3.5-.3 6.9-.6 3.5-.3 6.7-.7 3.2-.3 6-.6l-1.6 9.1q-1.9-.1-4.6-.2-2.7-.1-5.8-.1-3.2-.1-6.5-.2-3.3-.1-6.5-.1-2.7 0-6.8.1-4.2 0-9 .1-4.8.1-9.9.2-5.2.2-9.8.4-4.6.2-8.2.3-3.7.2-5.5.3-1.8.1-3.9.3-2.1.2-4.2.4-2.2.2-4.3.4-2.1.2-3.7.4l-4-9.8q4.4.6 10 1 5.6.4 10 .6 3 .2 8.1.2 5.1-.1 11.1-.1v-11.9q0-1.4-.2-2.4-.3-.9-1.1-1.6-.7-.8-2.3-1.3-1.5-.5-4-1.1l1.6-4q1.6 0 3.9.2 2.2.3 4.6.5 2.5.3 4.9.7 2.4.3 4.3.7-.2.9-.4 2.2-.2 1.3-.3 2.6-.2 1.3-.3 2.3-.1 1.1-.1 1.4zm4 15.3q3.9.7 7.1 2.3 3.3 1.6 5.6 3.9 2.4 2.3 3.7 5.1 1.2 2.8 1.2 6 0 3.8-1.7 7-1.7 3.3-4.8 5.7-3 2.4-7.2 3.8-4.2 1.3-9.2 1.3-5 0-9.2-1.3-4.2-1.4-7.3-3.8-3-2.4-4.8-5.7-1.7-3.2-1.7-7 0-3.3 1.4-6.2 1.4-2.9 3.8-5.2 2.5-2.3 5.9-3.9 3.5-1.5 7.7-2.1-.2-1.4-1.1-2.1-1-.8-3.3-1.6l2.3-3.4q1 .2 2.7.6 1.7.3 3.5.7 1.8.4 3.6.7 1.9.4 3.1.6-.2 1-.6 2.1-.5 1.2-.7 2.5zm6.4 16.9q0-2.6-1-4.8-1-2.2-2.6-3.8-1.6-1.6-3.7-2.5-2.2-.9-4.4-.9-2.4 0-4.4.9-2.1.9-3.6 2.5-1.6 1.6-2.5 3.8-.9 2.2-.9 4.8 0 2.5.9 4.7.9 2.2 2.5 3.8 1.5 1.5 3.6 2.4 2 .9 4.4.9 2.3 0 4.4-.9 2.1-.9 3.7-2.4 1.6-1.6 2.6-3.8 1-2.2 1-4.7zm1.7-37.7q1.5-6.5 2.6-13 1.1-6.6 1.5-13-3.6 0-7.5 0-4 .1-7.8.2-3.9.1-7.5.2-3.7.2-6.7.4-1.4.1-3.5.2-2.2.2-4.6.4-2.4.3-4.8.6-2.5.4-4.5 1l-4.9-9.3q1.9.2 4.3.5 2.3.2 4.8.4 2.4.2 4.7.3 2.2.1 3.8.1 5.1 0 11-.1 5.9-.2 11.9-.6 6-.4 11.6-.8 5.5-.5 9.9-1.3l3.2 3.1q-1.3 7.4-3.4 15.1-2 7.7-5.4 15.6zm93.7 7.4q4.2-.2 7.7-.3 3.5 0 5.6-.1 3.3-.1 6.8-.4 3.5-.3 7-.6 3.4-.4 6.6-.7 3.3-.3 6-.7l-1.6 9.1q-1.9-.1-4.6-.2-2.7-.1-5.8-.1-3.1 0-6.5-.1-3.3-.1-6.5-.1-2.6 0-6.8 0-4.1.1-9 .2-4.8.1-9.9.3-5.2.1-9.7.3-4.6.1-8.3.3-3.7.1-5.5.2-1.8.1-3.9.3-2.1.1-4.2.3-2.2.2-4.3.4-2.1.3-3.7.5l-3.9-9.7q4.4.5 9.9.9 5.6.5 10 .7 1.7.1 4.3.1 2.6 0 5.7 0 3.1 0 6.6-.1 3.5 0 7.2 0v-10.5q-4.4.2-8.2.3-3.8.1-6.9.3-3.8.3-5.8-1.8-1.9-2.1-1.9-4.9v-12.4q0-1.9-.3-3.1-.2-1.2-1.1-2-.9-.9-2.5-1.6-1.7-.6-4.6-1.4l2.2-4.3q4.2.8 9.6 1.1 5.5.3 11.5.4 6 .1 12.1 0 6.1-.2 11.6-.5 5.6-.3 10.1-.8 4.6-.4 7.4-.9l-1.6 8.9q-11.9-.6-23.3-.6-11.4.1-20 .6v14.6q0 1.7.3 2 .3.3 2 .4 3.7.1 9.2-.1 5.5-.2 11.5-.6 6.1-.4 12.1-1 5.9-.6 10.5-1.2l-1.9 8.9q-4.9-.4-10.3-.5-5.4-.1-10.9-.1zm-.5 14.2q3.8.5 7 2.1 3.2 1.6 5.6 3.8 2.3 2.3 3.6 5 1.2 2.8 1.2 6 0 3.8-1.7 6.9-1.7 3.2-4.7 5.5-3.1 2.4-7.3 3.7-4.2 1.3-9.2 1.3-5 0-9.2-1.3-4.2-1.3-7.3-3.7-3-2.3-4.7-5.5-1.8-3.1-1.8-6.9 0-3.3 1.4-6.2 1.4-2.9 3.8-5.2 2.5-2.2 5.9-3.7 3.5-1.5 7.7-1.9-.2-1.4-1.1-2.1-1-.7-3.5-1.4l2.5-3.5q1 .2 2.7.6 1.7.3 3.6.6 1.8.4 3.6.8 1.8.5 3 .8-.2.7-.5 1.8-.4 1.1-.6 2.5zm6.2 16.4q0-2.5-1-4.7-.9-2.2-2.5-3.7-1.7-1.6-3.8-2.5-2.2-1-4.4-1-2.3 0-4.4 1-2 .9-3.6 2.5-1.6 1.5-2.5 3.7-.9 2.2-.9 4.7 0 2.5.9 4.6.9 2.2 2.5 3.7 1.6 1.5 3.6 2.4 2.1.9 4.4.9 2.3 0 4.4-.9 2.1-.9 3.8-2.4 1.6-1.5 2.5-3.7 1-2.1 1-4.6zm97.1-28.3q-3.1.4-6.4.9-3.2.4-5.4 1l-4.5-7.9q-1.4 2.3-3.3 4.6 2.3 2.4 4.9 4.8 2.5 2.3 5.1 4.4 2.5 2.1 4.7 3.8 2.3 1.6 4.1 2.7l-8 7.6q-3.1-4.1-7.2-8.9-4.1-4.9-8.1-9.3-5.3 5.8-11.7 10.8-6.5 5-13.9 9.3l-3.3-3.7q5.6-3.6 10.4-8.1 4.8-4.5 8.7-9.5 4-4.9 6.8-9.9 2.9-5.1 4.7-9.7-2.6.1-4.3.3-1.7.1-4.4.2-1 .2-2.7.4-1.7.2-3.7.5-1.9.3-3.9.6-1.9.2-3.4.4l-5.7-9q1.4.2 3.4.4 1.9.3 4.1.5 2.1.2 4.2.3 2.1.1 3.8.1 3.5 0 6.3-.1 2.8 0 5.3-.3 2.5-.2 5.2-.7 2.7-.5 6.1-1.3l3.6 3.3q-1.5 4.1-3.3 7.8-1.7 3.7-4 7.1 3.7.6 6.5.8 2.8.2 5.1.1l4.2-.1v-26.5q0-2.7-2-4.5-2-1.7-7.8-3.2l2-4.2q2.3.3 5 .7 2.6.5 5.3 1 2.6.5 5.1 1.1 2.5.5 4.2 1-.1.9-.3 2.3-.2 1.4-.4 2.8-.2 1.4-.3 2.5-.1 1.1-.1 1.2v46.1q0 3-.2 6.9-.1 3.9-.4 7.9-.3 3.9-.6 7.6-.4 3.6-.7 6l-8 1.1q-.2-1.9-.3-4.6-.1-2.6-.2-5.7-.2-3-.2-6.1-.1-3.1-.1-6zm8-48.4q2.4.3 5.3.8 2.8.6 5.7 1.1 2.8.5 5.4 1.1 2.7.5 4.4.9-.2.9-.3 2.3-.1 1.5-.2 2.9-.1 1.3-.2 2.5 0 1.1 0 1.2v53.6q0 3-.2 6.9-.1 3.8-.4 7.8-.2 4-.6 7.6-.3 3.6-.7 6l-8.5 1.2q-.2-1.9-.3-4.5-.2-2.7-.3-5.8-.2-3.1-.3-6.2-.1-3.1-.1-6v-61q0-1.5-.4-2.6-.4-1.1-1.6-2.1-1.2-1-3.2-1.8-2.1-.8-5.3-1.6zm-21.6 18.3q-3.5-.1-7.2 0-3.8.2-6.1.2-.7 0-1.9.1-1.2.1-2.7.2-1.4.1-2.8.3-1.5.1-2.7.3l-5-7.9q1.2.2 3.2.5 1.9.2 4 .4 2 .1 3.9.2 1.8.1 2.7.1 1.2 0 3.1-.1 1.9-.1 4.2-.3 2.3-.2 4.7-.5 2.5-.3 4.8-.6z"/></svg>
+</div>
+<p id="say">불러오는 중이에요…</p>
+<p id="slow" hidden>오래 걸리면 <a id="direct" href="#">여기를 눌러 바로 여세요</a></p>
+</div>
+<noscript><p style="position:fixed;inset:auto 0 90px;text-align:center"><a href="https://script.google.com/macros/s/AKfycbwyAgp8CkRmmLb6uHM6YvkKyPm3kwMHJJi6B-9-omctfjHIGsGzJG0zGfXekX052Tos/exec">웹앱 열기</a></p></noscript>
+</body>
+</html>
