@@ -20,8 +20,9 @@
 @media (prefers-color-scheme: dark) { :root { --bg: #0f1826; --ink: #edf2f8; --muted: #b7c3d1; --blue: #a5ccf1; --navy: #dfe8f4; --gold: #f2c14e; } }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
 body { font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif; word-break: keep-all; -webkit-text-size-adjust: 100%; }
-.app { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
-.app.ready { z-index: 1; opacity: 1; pointer-events: auto; }
+.app { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; border: 0; opacity: 0; }
+.app.ready { z-index: 1; opacity: 1; }
+.lid { position: fixed; inset: 0; z-index: 2; }   
 .app.fade { transition: opacity .15s; }
 #frame { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 24px 12vh; text-align: center; color: var(--muted); }
 .mark { display: flex; flex-direction: column; align-items: center; gap: 16px; }
@@ -102,10 +103,7 @@ function show(f) {
 if (leaving) { waiting = f; return; }
 var soft = fade && !live;
 var had = live && document.activeElement === live;
-if (live) {
-f.style.pointerEvents = 'none';
-setTimeout(function () { f.style.pointerEvents = ''; }, 450);
-}
+if (live) hush(f);
 drop(live);
 live = f;
 f.id = 'app';
@@ -122,6 +120,13 @@ var n = Number(read('kcc.miss') || 0) + 1;
 write('kcc.miss', String(n));
 if (n > 1) write('kcc.skip', String(Date.now() + 24 * HOUR));
 }
+}
+function hush(f) {
+var w = f.communityShell && f.contentWindow, lid;
+function stop(e) { e.preventDefault(); e.stopImmediatePropagation(); }
+if (w) w.addEventListener('click', stop, true);
+else { lid = document.createElement('div'); lid.className = 'lid'; document.body.appendChild(lid); }
+setTimeout(function () { if (w) w.removeEventListener('click', stop, true); else drop(lid); }, 450);
 }
 function showFirst(f) { if (live) drop(f); else show(f); }
 function run(shell, up, down) {
