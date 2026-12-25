@@ -20,8 +20,8 @@
 @media (prefers-color-scheme: dark) { :root { --bg: #0f1826; --ink: #edf2f8; --muted: #b7c3d1; --blue: #a5ccf1; --navy: #dfe8f4; --gold: #f2c14e; } }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); }
 body { font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif; word-break: keep-all; -webkit-text-size-adjust: 100%; }
-.app { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
-.app.ready { opacity: 1; pointer-events: auto; }
+.app { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; border: 0; opacity: 0; pointer-events: none; }
+.app.ready { z-index: 1; opacity: 1; pointer-events: auto; }
 .app.fade { transition: opacity .15s; }
 #frame { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px 24px 12vh; text-align: center; color: var(--muted); }
 .mark { display: flex; flex-direction: column; align-items: center; gap: 16px; }
@@ -272,6 +272,7 @@ if (!live || !live.communityShell || !read('kcc.app') || read('kcc.family') || n
 write('kcc.asked', String(n + 1));
 var f = family = frame();
 f.src = APP + '?family=1';
+f.style.width = f.style.height = '1px';
 document.body.appendChild(f);
 setTimeout(function () { drop(f); family = null; }, 20000);
 }
@@ -285,6 +286,7 @@ if (inside(e.source, google)) {
 if (e.data === 'community-app:ready') googleReady();
 else if (e.data === 'community-app:saved') { savedThere = true; write('kcc.data', ''); }
 } else if (inside(e.source, family) && e.data && typeof e.data.communityFamily === 'string') {
+drop(family); family = null;
 var known = function () { write('kcc.asked', '9'); };
 if (!e.data.communityFamily) known(); else if (live && live.communityShell) live.communityShell.family(e.data.communityFamily, known);
 }
